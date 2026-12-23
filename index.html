@@ -113,6 +113,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--g1)}
 .rs span{font-size:26px}.rs small{display:block;color:var(--mu)}
 .rs:hover,.rs:active{border-color:var(--g1);box-shadow:0 0 18px -4px var(--g1)}
 #subs .ch,#cats .ch{font-size:15px}
+#t0[data-k="Gasto"]{--g1:#ff4d6a;--g2:#ff8a7a;--h1:#a3213a;--h2:#4a0d19}
+#t0[data-k="Ingreso"]{--g1:#00f27a;--g2:#a6ff2e;--h1:#0e7a49;--h2:#063a24}
+#t0[data-k="Inversión"]{--g1:#a970ff;--g2:#d29bff;--h1:#5b2aa6;--h2:#2a1050}
+#t0[data-k="Transferencia"]{--g1:#a7b0b8;--g2:#d5dbe0;--h1:#566069;--h2:#272d33}
+#t0 .hero{background:linear-gradient(135deg,var(--h1),var(--h2))}
+#t0 .hero label,#t0 .hero .ch,#t0 .hero select{color:#fff}
+#t0 .hero .ch,#t0 .hero select{background:rgba(255,255,255,.14)}
+#t0 .hero .ch.on{background:linear-gradient(135deg,var(--g1),var(--g2));color:#10141a}
+#t0 .hero .num{color:#fff;text-shadow:0 0 18px var(--g1)}
+#t0 .hero .num::placeholder{color:rgba(255,255,255,.45)}
+#t0 .btn:not(.s),#t0 .ch.on{background:linear-gradient(135deg,var(--g1),var(--g2));color:#10141a;box-shadow:0 0 18px -6px var(--g1)}
 </style></head><body>
 <div id="app">
 <section id="t0">
@@ -165,7 +176,7 @@ const fm=r=>(r.m==='USD'?(r.v<0?'-':'')+'$'+Math.abs(r.v).toLocaleString('es-CR'
 const pend=()=>S.mv.filter(r=>!r.x);
 function nav(){$('nav').innerHTML=[['✏️','Registro'],['📊','Dashboard'],['🧾','Movimientos'],['📤','Exportar']].map((x,i)=>`<button class="${tab==i?'on':''}" onclick="go(${i})"><b>${x[0]}</b>${x[1]}${i==3&&pend().length?' ('+pend().length+')':''}</button>`).join('')}
 function go(i){tab=i;for(let j=0;j<4;j++)$('t'+j).hidden=j!=i;if(i==1)rD();if(i==2)rM();if(i==3)rX();nav();scrollTo(0,0)}
-function setKind(k,keep){kind=k;const ks=Object.keys(CAT[k]);cat=ks.length==1?ks[0]:'';
+function setKind(k,keep){kind=k;$('t0').dataset.k=k;const ks=Object.keys(CAT[k]);cat=ks.length==1?ks[0]:'';
 $('kinds').innerHTML=[E,I,V,T].map(x=>`<button class="ch ${x==k?'on':''}" onclick="setKind('${x}')">${x}</button>`).join('');
 $('cats').hidden=ks.length==1;$('cw').hidden=k==T;$('bw').hidden=k!=T;$('aw').hidden=k!=E;$('al').textContent=k==T?'Desde la cuenta':'Cuenta';
 drawCats();fillS()}
@@ -184,10 +195,10 @@ const id=Date.now(),b=$('b').value;if(kind==T&&a==b)return toast('Elige dos cuen
 const mk=(i,o)=>({id:id+'-'+i,g:id,f,m,p,n,t,x:0,...o});let rows;
 if(kind==T)rows=[mk(0,{c:cat,s,a,v:-v,d:d||'Transferencia a '+b}),mk(1,{c:cat,s,a:b,v:v,d:d||'Depósito de '+a})];
 else rows=[mk(0,{c:cat,s,a,v:kind==I?v:-v,d:d||s})];
-if(ed){S.mv=S.mv.filter(r=>r.id!=ed)}
+let fix=false;if(ed){const o=S.mv.find(r=>r.id==ed);if(o&&sent(o)){fix=true;if(kind==T)cor('BORRAR en Excel: '+desc(o));else{rows[0].x=1;cor('CAMBIAR en Excel: '+desc(o)+'  →  '+desc(rows[0]))}}S.mv=S.mv.filter(r=>r.id!=ed)}
 S.mv.push(...rows);S.la=a;S.lm=m;
 if($('tpl').checked&&kind!=T)S.tp.push({k:kind,c:cat,s,a,m,v,d,p});
-save();toast(ed?'Cambios guardados ✓':'Guardado ✓');rst();nav()}
+save();toast(fix?'Guardado. Revisa las correcciones en Exportar':ed?'Cambios guardados ✓':'Guardado ✓');rst();nav()}
 function rst(){ed=null;['v','d','p','n'].forEach(i=>$(i).value='');$('t').value='';$('tpl').checked=false;$('sv').textContent='Guardar movimiento';$('cn').hidden=true;$('ttl').textContent='Nuevo movimiento';$('f').value=today();$('a').value=S.la;$('m').value=S.lm;if(tab!=0)go(0);drawT()}
 function drawT(){$('tps').innerHTML=S.tp.map((t,i)=>`<button class="ch" onclick="useT(${i})">${h(t.d||t.s)} · ${t.m=='USD'?'$':'₡'}${t.v.toLocaleString('es-CR')}</button>`).join('')}
 function useT(i){const t=S.tp[i];setKind(t.k);pick(t.c);$('s').value=t.s;drawSubs();$('a').value=t.a;$('m').value=t.m;$('v').value=t.v;$('d').value=t.d||'';$('p').value=t.p||'';toast('Plantilla cargada')}
@@ -204,16 +215,43 @@ function rM(){const q=Q.toLowerCase(),R=S.mv.filter(r=>!q||(r.d+r.c+r.s+r.a).toL
 $('t2').innerHTML=`<h2>Movimientos</h2><input id="q" placeholder="Buscar…" value="${h(Q)}" oninput="Q=this.value;lst()"><div class="card" id="ls" style="margin-top:12px"></div>`;lst()}
 function lst(){const q=Q.toLowerCase(),R=S.mv.filter(r=>!q||(r.d+r.c+r.s+r.a).toLowerCase().includes(q)).sort((a,b)=>b.f.localeCompare(a.f)||b.id.localeCompare(a.id)).slice(0,150);
 $('ls').innerHTML=R.length?R.map(r=>`<div class="mv"><div><b>${h(r.d)}</b><small>${r.f} · ${h(r.s)} · ${h(r.a)}${r.x?' · en Excel':' · pendiente'}</small>${r.c=='Transferencias'?'':`<button class="lk" onclick="ed1('${r.id}')">Editar</button>`}<button class="lk" onclick="del(this,'${r.id}')">Borrar</button></div><div class="a ${r.v<0?'neg':'pos'}">${fm(r)}</div></div>`).join(''):'<p class="mut">Todavía no hay movimientos. Registra el primero y aparecerá aquí.</p>'}
-function del(b,id){if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='¿Seguro? Toca otra vez';return}const r=S.mv.find(x=>x.id==id);S.mv=S.mv.filter(x=>x.g!=r.g);save();lst();nav();toast('Borrado')}
+function del(b,id){if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='¿Seguro? Toca otra vez';return}const r=S.mv.find(x=>x.id==id);S.mv.filter(x=>x.g==r.g&&sent(x)).forEach(x=>cor('BORRAR en Excel: '+desc(x)));S.mv=S.mv.filter(x=>x.g!=r.g);save();lst();nav();toast('Borrado')}
 function ed1(id){const r=S.mv.find(x=>x.id==id);setKind(r.c=='Ingresos'?I:r.c=='Inversión y Activos'?V:E);pick(r.c);ed=id;go(0);$('s').value=r.s;drawSubs();$('a').value=r.a;$('m').value=r.m;$('v').value=Math.abs(r.v);$('f').value=r.f;$('d').value=r.d;$('p').value=r.p||'';$('n').value=r.n||'';$('t').value=r.t||'';$('sv').textContent='Guardar cambios';$('cn').hidden=false;$('ttl').textContent='Editar movimiento'}
+const sent=r=>r.x||(S.last||[]).includes(r.id),desc=r=>`${r.f} · ${r.d} · ${r.s} · ${r.a} · ${r.m} ${r.v}`,cor=t=>(S.cor=S.cor||[]).push(t);
+const remember=()=>{S.last=pend().map(r=>r.id);save();rX()};
+function okCor(i){S.cor.splice(i,1);save();rX()}
 function tsv(){const x=t=>String(t||'').replace(/[\t\r\n]+/g,' '),dc=S.dec;return pend().slice().sort((a,b)=>a.f.localeCompare(b.f)||a.id.localeCompare(b.id)).map(r=>[r.f,x(r.d),r.c,r.s,r.a,r.m,String(r.v).replace('.',dc),x(r.p),x(r.n),r.t].join('\t')).join('\n')}
+function xlsx(rows){const esc=s=>h(String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,''));
+const cell=v=>v&&v.d?`<c s="1"><v>${Date.parse(v.d)/864e5+25569}</v></c>`:typeof v=='number'?`<c s="2"><v>${v}</v></c>`:`<c t="inlineStr"><is><t xml:space="preserve">${esc(v||'')}</t></is></c>`;
+const X='<?xml version="1.0" encoding="UTF-8"?>',ns='http://schemas.openxmlformats.org/',R=ns+'officeDocument/2006/relationships',M=ns+'spreadsheetml/2006/main',CT='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+return zip([['[Content_Types].xml',`${X}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`],
+['_rels/.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+['xl/workbook.xml',`${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="Movimientos" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+['xl/styles.xml',`${X}<styleSheet xmlns="${M}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf numFmtId="14" applyNumberFormat="1"/><xf numFmtId="4" applyNumberFormat="1"/></cellXfs></styleSheet>`],
+['xl/worksheets/sheet1.xml',`${X}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="10" width="18" customWidth="1"/></cols><sheetData>${rows.map(r=>'<row>'+r.map(cell).join('')+'</row>').join('')}</sheetData></worksheet>`]])}
+function zip(files){const te=new TextEncoder,out=[],dir=[];let off=0,size=0;
+const crc32=b=>{let c=-1;for(const x of b){c^=x;for(let k=0;k<8;k++)c=c>>>1^0xEDB88320&-(c&1)}return~c>>>0};
+const rec=a=>{const b=[];for(const[v,n]of a)for(let i=0;i<n;i++)b.push(v>>>8*i&255);return new Uint8Array(b)};
+for(const[name,txt]of files){const n=te.encode(name),d=te.encode(txt),com=[[20,2],[0,2],[0,2],[0,2],[33,2],[crc32(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+const l=rec([[0x04034b50,4],...com]),c=rec([[0x02014b50,4],[20,2],...com,[0,2],[0,2],[0,2],[0,4],[off,4]]);
+out.push(l,n,d);dir.push(c,n);off+=l.length+n.length+d.length;size+=c.length+n.length}
+return new Blob([...out,...dir,rec([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function dl(all){const L=(all?S.mv:pend()).slice().sort((a,b)=>a.f.localeCompare(b.f)||a.id.localeCompare(b.id));if(!L.length)return toast('No hay movimientos para exportar');
+const H=['Fecha','Descripción','Categoría','Subcategoría','Cuenta','Moneda','Monto','Etiqueta','Notas','Ajuste'];if(all)H.push('Estado');
+const rows=L.map(r=>{const o=[{d:r.f},r.d,r.c,r.s,r.a,r.m,Number(r.v),r.p,r.n,r.t];if(all)o.push(r.x?'Exportado':'Pendiente');return o});
+const a=document.createElement('a');a.href=URL.createObjectURL(xlsx([H,...rows]));a.download=`finanzas-${all?'todo':'pendientes'}-${today()}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);if(!all)remember()}
 function rX(){const n=pend().length;$('t3').innerHTML=`<h2>Pasar a Excel</h2><div class="card"><b>${n?n+' movimientos pendientes':'Todo al día'}</b><p class="mut">${n?'Copia las filas, pégalas en la primera fila vacía debajo de la tabla de Movimientos (columna Fecha) y luego márcalas como exportadas. Puedes enviarte el texto por correo o WhatsApp para pegarlo desde la computadora.':'No hay movimientos pendientes.'}</p>
 <label>Separador decimal de tu Excel</label><select onchange="S.dec=this.value;save();rX()"><option value="." ${S.dec=='.'?'selected':''}>Punto (1234.50)</option><option value="," ${S.dec==','?'selected':''}>Coma (1234,50)</option></select>
-${n?`<label>Filas (Fecha, Descripción, Categoría, Subcategoría, Cuenta, Moneda, Monto, Etiqueta, Notas, Ajuste)</label><textarea id="ex" rows="7" readonly>${h(tsv())}</textarea><button class="btn" onclick="cp('ex')">Copiar filas</button><button class="btn s" onclick="mk()">Ya las pegué: marcar como exportadas</button>`:''}</div>
-<div class="card"><b>Respaldo</b><p class="mut">Tus datos viven solo en este navegador. Copia el respaldo de vez en cuando; para restaurar, pega uno en la caja y toca Restaurar.</p><textarea id="bk" rows="4">${h(JSON.stringify(S))}</textarea><button class="btn s" onclick="cp('bk')">Copiar respaldo</button><button class="btn s" onclick="rs()">Restaurar desde la caja</button></div>`}
+${n?`<label>Filas (Fecha, Descripción, Categoría, Subcategoría, Cuenta, Moneda, Monto, Etiqueta, Notas, Ajuste)</label><textarea id="ex" rows="7" readonly>${h(tsv())}</textarea><button class="btn" onclick="cp('ex').then(remember)">Copiar filas</button>${(S.last||[]).length?`<button class="btn s" onclick="mk()">Ya las pegué: marcar ${pend().filter(r=>S.last.includes(r.id)).length} como exportadas</button>`:'<p class="mut">Copia o descarga las filas para poder marcarlas.</p>'}`:''}</div>
+<div class="card"><b>Descargar Excel</b><p class="mut">Genera un archivo .xlsx en el teléfono, también sin internet. No marca nada como exportado.</p>${n?'<button class="btn" onclick="dl()">⬇ Excel de pendientes</button>':''}<button class="btn s" onclick="dl(1)">⬇ Excel con todo el historial</button></div>
+${(S.cor||[]).length?`<div class="card"><b>⚠️ Correcciones pendientes en Excel</b>${S.cor.map((c,i)=>`<p class="mut">${h(c)}<br><button class="lk" onclick="okCor(${i})">Ya lo corregí</button></p>`).join('')}</div>`:''}
+<div class="card"><b>Respaldo</b><p class="mut">Tus datos viven solo en este navegador. ${age()}</p><button class="btn" onclick="bkDl()">💾 Descargar respaldo</button><label>Restaurar desde un archivo</label><input type="file" accept=".json,application/json" onchange="bkUp(this)"></div>`}
+const age=()=>{if(!S.bkd)return '⚠️ Aún no has descargado ningún respaldo.';const d=Math.floor((Date.now()-S.bkd)/864e5);return (d>14?'⚠️ ':'')+'Último respaldo: '+(d?`hace ${d} día(s).`:'hoy.')};
+function bkDl(){S.bkd=Date.now();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`respaldo-finanzas-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);rX()}
+async function bkUp(i){const file=i.files[0];if(!file)return;try{const o=JSON.parse(await file.text());if(!o||!Array.isArray(o.mv)||!Array.isArray(o.tp))throw 0;if(!confirm(`Se reemplazarán tus ${S.mv.length} movimientos por los ${o.mv.length} del respaldo. ¿Continuar?`))return;S=o;save();rst();go(3);toast('Respaldo restaurado ✓')}catch(e){toast('El archivo no es un respaldo válido')}i.value=''}
 async function cp(i){const e=$(i);e.select();try{await navigator.clipboard.writeText(e.value);toast('Copiado ✓')}catch(x){try{document.execCommand('copy');toast('Copiado ✓')}catch(y){toast('Texto seleccionado: cópialo manualmente')}}}
-function mk(){S.mv.forEach(r=>r.x=1);save();rX();nav();toast('Marcados como exportados')}
-function rs(){try{const o=JSON.parse($('bk').value);if(!o||!Array.isArray(o.mv)||!Array.isArray(o.tp))throw 0;S=o;save();rst();go(3);toast('Respaldo restaurado ✓')}catch(e){toast('El texto no es un respaldo válido')}}
+function mk(){S.mv.forEach(r=>{if((S.last||[]).includes(r.id))r.x=1});delete S.last;save();rX();nav();toast('Marcados como exportados')}
 setKind(E);$('a').innerHTML=$('b').innerHTML=ACC.map(x=>`<option>${x}</option>`).join('');$('b').selectedIndex=4;rst();nav();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
